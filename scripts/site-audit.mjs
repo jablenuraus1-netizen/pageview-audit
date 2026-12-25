@@ -23,7 +23,7 @@ const normalize = (raw, base) => {
     if (!['http:', 'https:'].includes(u.protocol) || u.origin !== origin) return null;
     u.hash = '';
     for (const key of [...u.searchParams.keys()]) if (key.startsWith('utm_')) u.searchParams.delete(key);
-    if (u.pathname.length > 1) u.pathname = u.pathname.replace(/\\/+$/, '');
+    while (u.pathname.length > 1 && u.pathname.endsWith('/')) u.pathname = u.pathname.slice(0, -1);
     return u.href;
   } catch { return null; }
 };
@@ -43,7 +43,7 @@ async function addSitemapUrls() {
       const response = await context.request.get(new URL(file, origin).href, { timeout: 10000 });
       if (!response.ok()) continue;
       const body = await response.text();
-      const locs = [...body.matchAll(/<loc>\\s*([^<]+)\\s*<\\/loc>/gi)].map(m => m[1].trim());
+      const locs = [...body.matchAll(/<loc>(.*?)<\\/loc>/gi)].map(m => m[1].trim());
       for (const loc of locs) {
         const url = normalize(loc, origin);
         if (url && !queued.has(url) && queued.size < maxPages) { queued.add(url); queue.push(url); }
@@ -82,7 +82,7 @@ while (queue.length && report.pages.length < maxPages) {
       const found = normalize(link.href, url);
       if (found && !queued.has(found) && queued.size < maxPages) { queued.add(found); queue.push(found); }
     }
-    report.pages.push({ url, status, title, screenshot: path.relative(outDir, screenshot).replaceAll('\\\\', '/'), ...data, issues, failedRequests });
+    report.pages.push({ url, status, title, screenshot: path.relative(outDir, screenshot).split(path.sep).join('/'), ...data, issues, failedRequests });
   } catch (error) {
     pageError = error.message;
     report.pages.push({ url, status, title, issues, failedRequests, fatalError: pageError });
@@ -109,7 +109,7 @@ const markdown = [
   '## Summary', '', ...Object.entries(report.summary).map(([k,v]) => '- **' + k + ':** ' + v), '',
   '## Pages', '', '| HTTP | Page | H1 | Issues | Horizontal overflow |', '|---:|---|---|---:|---|', ...rows, '',
   'Screenshots are in the `screenshots/` folder. Full details: `report.json`.', ''
-].join('\\n');
+].join('\n');
 await fs.writeFile(path.join(outDir, 'report.md'), markdown);
-console.log('\\nAudit complete: ' + report.pages.length + ' pages. Reports: ' + outDir);
+console.log('\nAudit complete: ' + report.pages.length + ' pages. Reports: ' + outDir);
 console.log(JSON.stringify(report.summary, null, 2));
