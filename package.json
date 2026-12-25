@@ -1,0 +1,15 @@
+{
+  "name": "pageview-audit",
+  "version": "1.0.0",
+  "private": false,
+  "type": "module",
+  "description": "Discover, preview and audit every reachable page on a website.",
+  "scripts": {
+    "audit": "node scripts/site-audit.mjs",
+    "audit:install": "playwright install chromium"
+  },
+  "devDependencies": {
+    "playwright": "^1.57.0"
+  },
+  "engines": { "node": ">=20" }
+}
