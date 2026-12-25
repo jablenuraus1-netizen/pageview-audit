@@ -43,7 +43,7 @@ async function addSitemapUrls() {
       const response = await context.request.get(new URL(file, origin).href, { timeout: 10000 });
       if (!response.ok()) continue;
       const body = await response.text();
-      const locs = [...body.matchAll(/<loc>(.*?)<\\/loc>/gi)].map(m => m[1].trim());
+      const locs = body.split('<loc>').slice(1).map(part => part.split('</loc>')[0].trim()).filter(Boolean);
       for (const loc of locs) {
         const url = normalize(loc, origin);
         if (url && !queued.has(url) && queued.size < maxPages) { queued.add(url); queue.push(url); }
